@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BT Asset Management – Dashboard Fonduri</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f4f5f7;
+    color: #1a1a1a;
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+  .container { max-width: 760px; margin: 0 auto; }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 2rem;
+  }
+  .logo {
+    width: 44px; height: 44px; border-radius: 10px;
+    background: #003087;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 700; font-size: 15px; letter-spacing: -0.5px;
+  }
+  header h1 { font-size: 20px; font-weight: 600; color: #1a1a1a; }
+  header p { font-size: 13px; color: #666; margin-top: 2px; }
+
+  .section-label {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase; color: #888;
+    margin-bottom: 10px; margin-top: 1.75rem;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .card {
+    background: #fff;
+    border-radius: 12px;
+    border: 0.5px solid #e0e0e0;
+    padding: 1.1rem 1.25rem;
+  }
+  .card-label {
+    font-size: 12px;
+    color: #888;
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+  .card-value {
+    font-size: 28px;
+    font-weight: 600;
+    color: #1a1a1a;
+    line-height: 1.1;
+  }
+  .card-value.positive { color: #1a7a3c; }
+  .card-sub {
+    font-size: 12px;
+    color: #aaa;
+    margin-top: 4px;
+  }
+  .formula-card {
+    background: #fff;
+    border-radius: 12px;
+    border: 0.5px solid #e0e0e0;
+    padding: 1.1rem 1.25rem;
+    margin-bottom: 10px;
+  }
+  .formula-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 8px;
+  }
+  .formula-name { font-size: 14px; font-weight: 600; color: #1a1a1a; }
+  .formula-result {
+    font-size: 22px;
+    font-weight: 700;
+    color: #003087;
+  }
+  .formula-text {
+    font-size: 12px;
+    color: #888;
+    font-family: 'Courier New', monospace;
+    background: #f7f8fa;
+    border-radius: 6px;
+    padding: 7px 10px;
+    margin-top: 6px;
+    line-height: 1.6;
+    word-break: break-all;
+  }
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #fff;
+    border-radius: 10px;
+    border: 0.5px solid #e0e0e0;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1.75rem;
+    font-size: 13px;
+    color: #555;
+  }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .dot.loading { background: #f0a500; animation: pulse 1s infinite; }
+  .dot.ok { background: #1a7a3c; }
+  .dot.error { background: #c0392b; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .refresh-btn {
+    margin-left: auto;
+    font-size: 12px;
+    background: none;
+    border: 0.5px solid #ccc;
+    border-radius: 6px;
+    padding: 4px 10px;
+    cursor: pointer;
+    color: #555;
+  }
+  .refresh-btn:hover { background: #f0f0f0; }
+  footer {
+    margin-top: 2rem;
+    font-size: 11px;
+    color: #bbb;
+    text-align: center;
+  }
+  footer a { color: #aaa; }
+  .skeleton {
+    background: linear-gradient(90deg, #eee 25%, #f5f5f5 50%, #eee 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.2s infinite;
+    border-radius: 4px;
+    display: inline-block;
+  }
+  @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+  .skeleton-val { width: 90px; height: 32px; }
+  .skeleton-sub { width: 60px; height: 12px; margin-top: 5px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo">BT</div>
+    <div>
+      <h1>BT Asset Management</h1>
+      <p>Randament fonduri &amp; calculul câștigului pe 30 zile</p>
+    </div>
+  </header>
+
+  <div class="status-bar" id="statusBar">
+    <span class="dot loading" id="statusDot"></span>
+    <span id="statusMsg">Se încarcă datele…</span>
+    <button class="refresh-btn" onclick="loadData()">↻ Reîncarcă</button>
+  </div>
+
+  <div class="section-label">Randament 365 zile</div>
+  <div class="cards">
+    <div class="card">
+      <div class="card-label">BT Index Romania ROTX</div>
+      <div class="card-value positive" id="rotxVal"><span class="skeleton skeleton-val"></span></div>
+      <div class="card-sub" id="rotxSub"><span class="skeleton skeleton-sub"></span></div>
+    </div>
+    <div class="card">
+      <div class="card-label">BT Maxim</div>
+      <div class="card-value positive" id="maximVal"><span class="skeleton skeleton-val"></span></div>
+      <div class="card-sub" id="maximSub"><span class="skeleton skeleton-sub"></span></div>
+    </div>
+  </div>
+
+  <div class="section-label">Calcul câștig estimat – 30 zile</div>
+  <div id="formulaSection">
+    <div class="formula-card">
+      <div class="formula-header">
+        <div class="formula-name">BT Index Romania ROTX</div>
+        <div class="formula-result" id="rotxCalc">—</div>
+      </div>
+      <div class="formula-text" id="rotxFormula">Se calculează…</div>
+    </div>
+    <div class="formula-card">
+      <div class="formula-header">
+        <div class="formula-name">BT Maxim</div>
+        <div class="formula-result" id="maximCalc">—</div>
+      </div>
+      <div class="formula-text" id="maximFormula">Se calculează…</div>
+    </div>
+
+    <div class="formula-card">
+      <div class="formula-header">
+        <div class="formula-name">TOTAL</div>
+        <div class="formula-result" id="totalCalc">—</div>
+      </div>
+      <div class="formula-text" id="totalFormula">Se calculează…</div>
+    </div>
+  </div>
+
+  <footer>
+    Date preluate de pe <a href="https://en.btassetmanagement.ro/investitori-btam/evolutie-fonduri" target="_blank">btassetmanagement.ro</a>
+    &nbsp;·&nbsp; Ultima actualizare: <span id="lastUpdate">—</span>
+  </footer>
+</div>
+
+<script>
+const ROTX_INVEST = 461396;
+const MAXIM_INVEST = 255222;
+const PROXIES = [
+//   url => `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`,
+  url => `https://corsproxy.io/?${encodeURIComponent(url)}`
+];
+const TARGET = 'https://en.btassetmanagement.ro/investitori-btam/evolutie-fonduri';
+
+function setStatus(state, msg) {
+  const dot = document.getElementById('statusDot');
+  const txt = document.getElementById('statusMsg');
+  dot.className = 'dot ' + state;
+  txt.textContent = msg;
+}
+
+function parseFundReturn(html, fundKeyword) {
+  // The site uses .btam-evolutie-fonduri-table-row divs (not <table>).
+  // Each row: first child wrapper = fund name, second child wrapper has 5 value divs:
+  //   [0] VUAN  [1] 30-day  [2] Yield 2025  [3] 365-day return  [4] 3-year return
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const rows = doc.querySelectorAll('.btam-evolutie-fonduri-table-row');
+  for (const row of rows) {
+    const nameEl = row.querySelector('.btam-evolutie-fonduri-table-first-children-wrapper');
+    if (!nameEl || !nameEl.textContent.toLowerCase().includes(fundKeyword.toLowerCase())) continue;
+    const valWrapper = row.querySelector('.btam-evolutie-fonduri-children-wrapper');
+    if (!valWrapper) continue;
+    const valueDivs = valWrapper.querySelectorAll(':scope > div');
+    if (valueDivs.length < 4) continue;
+    const raw = valueDivs[3].textContent.trim().replace('%', '').replace(',', '.');
+    const n = parseFloat(raw);
+    
+    if (!isNaN(n)) return n;
+  }
+  return null;
+}
+
+function calcGain(returnPct, capital) {
+  return (returnPct / 100 / 365 * 30) * capital;
+}
+
+function formatRON(n) {
+  return n.toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' RON';
+}
+
+function updateUI(rotx, maxim) {
+  // Returns display
+  document.getElementById('rotxVal').textContent = rotx.toFixed(2) + '%';
+  document.getElementById('rotxSub').textContent = 'Randament 365 zile';
+  document.getElementById('maximVal').textContent = maxim.toFixed(2) + '%';
+  document.getElementById('maximSub').textContent = 'Randament 365 zile';
+
+  // Calculations
+  const rotxGain = calcGain(rotx, ROTX_INVEST);
+  const maximGain = calcGain(maxim, MAXIM_INVEST);
+
+  document.getElementById('rotxCalc').textContent = formatRON(rotxGain);
+  document.getElementById('rotxFormula').textContent =
+    `(${rotx.toFixed(2)} / 100 / 365 × 30) × ${ROTX_INVEST.toLocaleString('ro-RO')} RON\n= ${formatRON(rotxGain)}`;
+
+  document.getElementById('maximCalc').textContent = formatRON(maximGain);
+  document.getElementById('maximFormula').textContent =
+    `(${maxim.toFixed(2)} / 100 / 365 × 30) × ${MAXIM_INVEST.toLocaleString('ro-RO')} RON\n= ${formatRON(maximGain)}`;
+
+    const totalGain = rotxGain + maximGain;
+    document.getElementById('totalCalc').textContent = formatRON(totalGain);
+    document.getElementById('totalFormula').textContent =
+      `(${rotx.toFixed(2)} / 100 / 365 × 30) × ${ROTX_INVEST.toLocaleString('ro-RO')} RON\n+ (${maxim.toFixed(2)} / 100 / 365 × 30) × ${MAXIM_INVEST.toLocaleString('ro-RO')} RON\n= ${formatRON(totalGain)}`;
+  document.getElementById('lastUpdate').textContent =
+    new Date().toLocaleString('ro-RO');
+}
+
+async function fetchViaProxy(proxyFn) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    const res = await fetch(proxyFn(TARGET), { signal: controller.signal });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.text();
+    return data.contents || data.body || data;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function loadData() {
+  setStatus('loading', 'Se încarcă datele…');
+
+  for (let i = 0; i < PROXIES.length; i++) {
+    try {
+      setStatus('loading', `Conectare la sursă (${i + 1}/${PROXIES.length})…`);
+      const html = await fetchViaProxy(PROXIES[i]);
+
+      const rotx = parseFundReturn(html, 'BT Index Romania ROTX');
+      const maxim = parseFundReturn(html, 'BT Maxim');
+
+      if (rotx === null || maxim === null) {
+        throw new Error('Date lipsă în pagina returnată. Structura tabelului s-a schimbat.');
+      }
+
+      updateUI(rotx, maxim);
+      setStatus('ok', 'Date actualizate cu succes.');
+      return;
+    } catch (e) {
+      console.warn('Proxy', i, 'failed:', e.message);
+      if (i === PROXIES.length - 1) {
+        setStatus('error', 'Eroare la încărcarea datelor: ' + e.message);
+        ['rotxVal','maximVal'].forEach(id => {
+          document.getElementById(id).innerHTML = '<span style="font-size:14px;color:#c0392b;">Indisponibil</span>';
+        });
+        ['rotxCalc','maximCalc'].forEach(id => {
+          document.getElementById(id).textContent = '—';
+        });
+        ['rotxFormula','maximFormula'].forEach(id => {
+          document.getElementById(id).textContent = 'Datele nu au putut fi încărcate.';
+        });
+      }
+    }
+  }
+}
+
+loadData();
+</script>
+</body>
+</html>
